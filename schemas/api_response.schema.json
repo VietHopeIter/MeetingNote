@@ -1,0 +1,51 @@
+{
+  "$comment": "STEP 4 of 4: backend -> front-end. Describes what the front-end receives when it asks for one meeting. It wraps the LLM summary with things the LLM does not know: the ID, the date, and whether processing has finished or failed.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "api_response.schema.json",
+  "title": "MeetingResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meeting_id", "status", "recorded_at", "summary", "error"],
+  "properties": {
+    "meeting_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the meeting."
+    },
+    "status": {
+      "$comment": "Transcribing and summarizing take time, so the front-end uses this to choose between a progress message, the summary and an error.",
+      "enum": ["transcribing", "summarizing", "completed", "failed"],
+      "description": "Current processing stage."
+    },
+    "recorded_at": {
+      "$comment": "Copied from the recording upload.",
+      "type": "string",
+      "format": "date-time",
+      "description": "When the recording started, ISO 8601 with timezone."
+    },
+    "summary": {
+      "$comment": "Reuses meeting_summary.schema.json instead of copying it, so the two can never disagree. null until status is 'completed'.",
+      "anyOf": [{ "$ref": "meeting_summary.schema.json" }, { "type": "null" }],
+      "description": "The meeting summary, or null if not available."
+    },
+    "error": {
+      "$comment": "Shown to users, so do not put stack traces or internal details here.",
+      "type": ["string", "null"],
+      "description": "Readable error message when status is 'failed', otherwise null."
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "Rule: 'completed' must come with a summary; every other status must have summary = null.",
+      "if": { "properties": { "status": { "const": "completed" } } },
+      "then": { "properties": { "summary": { "type": "object" } } },
+      "else": { "properties": { "summary": { "type": "null" } } }
+    },
+    {
+      "$comment": "Rule: 'failed' must come with an error message; every other status must have error = null.",
+      "if": { "properties": { "status": { "const": "failed" } } },
+      "then": { "properties": { "error": { "type": "string" } } },
+      "else": { "properties": { "error": { "type": "null" } } }
+    }
+  ]
+}
