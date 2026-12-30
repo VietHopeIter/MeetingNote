@@ -1,0 +1,38 @@
+{
+  "$comment": "STEP 1 of 4: browser extension -> backend. Describes the metadata sent together with the audio file when a recording is uploaded. The audio itself is NOT in this JSON; it travels as a separate file part of the same upload request.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recording_upload.schema.json",
+  "title": "RecordingUpload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["consent_given", "recorded_at", "duration_seconds", "mime_type", "user_notes"],
+  "properties": {
+    "consent_given": {
+      "$comment": "'const: true' means any other value fails validation, so a recording without permission is rejected.",
+      "const": true,
+      "description": "The user agreed to be recorded."
+    },
+    "recorded_at": {
+      "$comment": "Also give this date to the LLM: it needs it to turn 'by Friday' into a real due_date.",
+      "type": "string",
+      "format": "date-time",
+      "description": "When the recording started, ISO 8601 with timezone, e.g. 2026-01-15T09:00:00+07:00."
+    },
+    "duration_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Length of the recording in seconds."
+    },
+    "mime_type": {
+      "$comment": "Browsers may append a codec, e.g. 'audio/webm;codecs=opus', so only the start is checked.",
+      "type": "string",
+      "pattern": "^(audio|video)/",
+      "description": "File type of the recording, e.g. audio/webm."
+    },
+    "user_notes": {
+      "$comment": "Notes are optional for the user, but the field is always sent: null means no notes. They are given to the LLM along with the transcript.",
+      "type": ["string", "null"],
+      "description": "Notes the user typed during the meeting, or null."
+    }
+  }
+}

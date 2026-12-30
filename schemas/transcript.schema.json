@@ -1,0 +1,54 @@
+{
+  "$comment": "STEP 2 of 4: speech-to-text -> backend. Describes the transcript we store after converting the audio to text. Convert the speech-to-text tool's own output into this shape, so changing tools later does not affect the rest of the app. The LLM reads this text to write the summary.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "transcript.schema.json",
+  "title": "Transcript",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meeting_id", "language", "segments"],
+  "properties": {
+    "meeting_id": {
+      "$comment": "Created by the backend at upload. Links the recording, transcript and summary of one meeting.",
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the meeting this transcript belongs to."
+    },
+    "language": {
+      "type": ["string", "null"],
+      "description": "Main spoken language as a code, e.g. 'vi' or 'en'. null if not detected."
+    },
+    "segments": {
+      "$comment": "One item per continuous piece of speech. Join every 'text' in order to get the full transcript. Empty if nobody spoke.",
+      "type": "array",
+      "description": "Pieces of speech, in time order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_seconds", "end_seconds", "speaker", "text"],
+        "properties": {
+          "start_seconds": {
+            "$comment": "Times count from the start of the recording, not clock time.",
+            "type": "number",
+            "minimum": 0,
+            "description": "When this segment starts."
+          },
+          "end_seconds": {
+            "$comment": "JSON Schema cannot compare two fields, so check end >= start in backend code.",
+            "type": "number",
+            "minimum": 0,
+            "description": "When this segment ends."
+          },
+          "speaker": {
+            "$comment": "Many speech-to-text tools give only a label such as 'Speaker 1', or nothing at all.",
+            "type": ["string", "null"],
+            "description": "Speaker name or label. null if unknown."
+          },
+          "text": {
+            "type": "string",
+            "description": "What was said."
+          }
+        }
+      }
+    }
+  }
+}

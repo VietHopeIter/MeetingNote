@@ -1,0 +1,78 @@
+{
+  "$comment": "STEP 3 of 4: LLM -> backend. Describes exactly what the LLM must return after summarizing a meeting. The backend sends this schema with the LLM request, then validates the reply against it before saving. Each 'description' is an instruction the LLM reads; each '$comment' is only for developers. Remove every key starting with '$' before sending this to the LLM, since some providers reject them.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meeting_summary.schema.json",
+  "title": "MeetingSummary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "overview", "topics", "decisions", "plan", "tasks"],
+  "properties": {
+    "title": {
+      "$comment": "Page heading and meeting list label. The 80 limit is an instruction to the LLM, not enforced by validation.",
+      "type": "string",
+      "description": "Short meeting title, under 80 characters."
+    },
+    "overview": {
+      "$comment": "The short paragraph shown first, under the title.",
+      "type": "string",
+      "description": "Summary of the whole meeting in 2 to 4 sentences."
+    },
+    "topics": {
+      "$comment": "The main contents: each topic is a heading with bullet points under it.",
+      "type": "array",
+      "description": "Main topics, in the order discussed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["heading", "points"],
+        "properties": {
+          "heading": { "type": "string", "description": "Short name of the topic." },
+          "points": {
+            "type": "array",
+            "description": "Key points said about this topic, one per item.",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "decisions": {
+      "$comment": "What was settled. Lists are always present, and [] means none, so the front-end never has to check for a missing field.",
+      "type": "array",
+      "description": "Decisions actually agreed on. Empty if none.",
+      "items": { "type": "string" }
+    },
+    "plan": {
+      "$comment": "Direction for the whole team. Work for one person belongs in 'tasks'.",
+      "type": "array",
+      "description": "Next steps or milestones for the team. Empty if none.",
+      "items": { "type": "string" }
+    },
+    "tasks": {
+      "$comment": "Concrete to-dos. An object rather than plain text, so the front-end can show owner and due date separately.",
+      "type": "array",
+      "description": "Action items assigned or volunteered in the meeting. Empty if none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "owner", "due_date"],
+        "properties": {
+          "description": {
+            "$comment": "This is a real field named 'description' (the task text), not the schema keyword.",
+            "type": "string",
+            "description": "What needs to be done."
+          },
+          "owner": {
+            "$comment": "null is allowed so the LLM is not forced to invent a name.",
+            "type": ["string", "null"],
+            "description": "Person responsible. null if not stated; do not guess."
+          },
+          "due_date": {
+            "$comment": "The LLM needs the meeting date in its prompt to work out dates such as 'next Friday'.",
+            "type": ["string", "null"],
+            "description": "YYYY-MM-DD. null if not stated; do not guess."
+          }
+        }
+      }
+    }
+  }
+}
